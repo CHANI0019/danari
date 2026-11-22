@@ -18,10 +18,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Pretendard:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="./assets/index-DQNy7vSS.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-dSVewAEb.css">
+    <script type="module" crossorigin src="./assets/index-90srO1Dd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B5BXtnLb.css">
   </head>
   <body>
+    <!-- PWA Animated Intro Splash Screen -->
+    <div id="splash-screen" class="splash-screen" style="position:fixed;inset:0;z-index:9999;background:#05070f;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div class="splash-icon-wrap">
+        <div class="splash-icon-ring"></div>
+        <img src="./icon-192.png" alt="DANARI" class="splash-icon" />
+      </div>
+      <div class="splash-typing-wrap" aria-label="DANARI">
+        <span id="splash-typed-text" class="splash-typed-text"></span><span class="splash-cursor">|</span>
+      </div>
+      <p id="splash-tagline" class="splash-tagline">인간의 삶은 모두 다 나아진다</p>
+    </div>
+
     <!-- 3D WebGL Canvas Container -->
     <div id="webgl-container"></div>
 
