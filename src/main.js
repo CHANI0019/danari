@@ -42,7 +42,46 @@ function setupPWA() {
   });
 }
 
+function runSplashIntro() {
+  const splash = document.getElementById('splash-screen');
+  const typedEl = document.getElementById('splash-typed-text');
+  const taglineEl = document.getElementById('splash-tagline');
+  if (!splash || !typedEl) return;
+
+  const word = 'DANARI';
+  let index = 0;
+  let dismissed = false;
+
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    splash.classList.add('fade-out');
+    setTimeout(() => {
+      splash.remove();
+    }, 680);
+  };
+
+  // Tap/click anywhere to skip immediately if desired
+  splash.addEventListener('click', dismiss, { once: true });
+
+  const typeNext = () => {
+    if (dismissed) return;
+    if (index < word.length) {
+      typedEl.textContent += word[index];
+      index += 1;
+      setTimeout(typeNext, 145);
+    } else {
+      if (taglineEl) taglineEl.classList.add('visible');
+      setTimeout(dismiss, 950);
+    }
+  };
+
+  setTimeout(typeNext, 220);
+}
+
 function bootstrap() {
+  runSplashIntro();
+
   const container = document.getElementById('webgl-container');
   if (!container) return;
 

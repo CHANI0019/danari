@@ -21,6 +21,18 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <!-- PWA Animated Intro Splash Screen -->
+    <div id="splash-screen" class="splash-screen" style="position:fixed;inset:0;z-index:9999;background:#05070f;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div class="splash-icon-wrap">
+        <div class="splash-icon-ring"></div>
+        <img src="./icon-192.png" alt="DANARI" class="splash-icon" />
+      </div>
+      <div class="splash-typing-wrap" aria-label="DANARI">
+        <span id="splash-typed-text" class="splash-typed-text"></span><span class="splash-cursor">|</span>
+      </div>
+      <p id="splash-tagline" class="splash-tagline">인간의 삶은 모두 다 나아진다</p>
+    </div>
+
     <!-- 3D WebGL Canvas Container -->
     <div id="webgl-container"></div>
 
