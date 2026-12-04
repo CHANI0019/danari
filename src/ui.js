@@ -1,8 +1,9 @@
 import { categories, projects, danariCore } from './data/projects.js';
 
 export class UIManager {
-  constructor(scene) {
+  constructor(scene, audio = null) {
     this.scene = scene;
+    this.audio = audio;
     this.currentCategory = 'all';
     this.searchQuery = '';
     this.selectedProject = null;
@@ -28,6 +29,7 @@ export class UIManager {
     this.renderCategoryFilters();
     this.renderProjectList();
     this.bindEvents();
+    this.bindAudioControls();
     this.bindSceneCallbacks();
   }
 
@@ -70,6 +72,7 @@ export class UIManager {
       item.addEventListener('click', () => {
         this.selectProject(p);
         this.scene.focusPlanet(p.id);
+        this.audio?.playPlanetChime(false);
         if (window.innerWidth <= 900 && this.sidebar) {
           this.sidebar.classList.add('closed');
         }
@@ -95,6 +98,7 @@ export class UIManager {
       brandEl.addEventListener('click', () => {
         this.selectProject(danariCore);
         this.scene.focusPlanet(danariCore.id);
+        this.audio?.playPlanetChime(false);
       });
     }
 
@@ -102,6 +106,7 @@ export class UIManager {
     document.getElementById('btn-reset-view').addEventListener('click', () => {
       this.scene.resetView();
       this.closeDetail();
+      this.audio?.playPlanetChime(true);
     });
 
     // Toggle sidebar
@@ -145,10 +150,45 @@ export class UIManager {
     });
   }
 
+  bindAudioControls() {
+    if (!this.audio) return;
+
+    const control = document.getElementById('bgm-control');
+    const toggleBtn = document.getElementById('btn-toggle-bgm');
+    const volumeSlider = document.getElementById('bgm-volume');
+    if (!control || !toggleBtn || !volumeSlider) return;
+
+    const syncUI = ({ isPlaying, volume }) => {
+      control.classList.toggle('is-playing', isPlaying);
+      toggleBtn.classList.toggle('is-playing', isPlaying);
+      toggleBtn.setAttribute('aria-pressed', String(isPlaying));
+      toggleBtn.title = isPlaying
+        ? '은하 여행 배경음악 일시정지'
+        : '은하 여행 배경음악 재생';
+      volumeSlider.value = String(Math.round(volume * 100));
+    };
+
+    this.audio.onStateChange = syncUI;
+    syncUI({ isPlaying: this.audio.isPlaying, volume: this.audio.volume });
+
+    toggleBtn.addEventListener('click', () => {
+      this.audio.toggle();
+    });
+
+    volumeSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value) / 100;
+      this.audio.setVolume(val);
+      if (val > 0 && !this.audio.isPlaying) {
+        this.audio.start(true);
+      }
+    });
+  }
+
   bindSceneCallbacks() {
     // When a planet is clicked in 3D scene
     this.scene.onSelectPlanet = (proj) => {
       this.selectProject(proj);
+      this.audio?.playPlanetChime(false);
     };
 
     // When hovering over a planet

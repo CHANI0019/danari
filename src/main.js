@@ -1,5 +1,6 @@
 import { SolarSystemScene } from './scene.js';
 import { UIManager } from './ui.js';
+import { GalacticAudioEngine } from './audio.js';
 
 let deferredInstallPrompt = null;
 
@@ -86,9 +87,13 @@ function bootstrap() {
   if (!container) return;
 
   try {
+    const audio = new GalacticAudioEngine();
     const scene = new SolarSystemScene(container);
-    const ui = new UIManager(scene);
+    const ui = new UIManager(scene, audio);
 
+    audio.bindAutoUnlock();
+
+    window.DANARI_AUDIO = audio;
     window.DANARI_SCENE = scene;
     window.DANARI_UI = ui;
 
