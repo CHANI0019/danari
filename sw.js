@@ -1,4 +1,4 @@
-const CACHE_NAME = 'danari-universe-v6';
+const CACHE_NAME = 'danari-universe-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
