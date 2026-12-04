@@ -1,7 +1,7 @@
 {
   "name": "DANARI UNIVERSE",
   "short_name": "DANARI",
-  "description": "다나리 에코시스템 3D 우주 성계 인터랙티브 포트폴리오 & 프로젝트 허브",
+  "description": "다나리(DANARI) AI 비즈니스 에코시스템 — 주식 AI 분석(Danari), 소상공인 숏폼·블로그 자동 홍보(Spotreels·BlogFit), AI 사주(Fortune AI·GoFortune AI), 상세페이지 자동 생성(DetailFit), 1인 사업자 AI OS(SoleBiz AI)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
