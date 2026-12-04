@@ -91,7 +91,7 @@ function bootstrap() {
     const scene = new SolarSystemScene(container);
     const ui = new UIManager(scene, audio);
 
-    audio.bindAutoUnlock();
+    audio.initAutoplay();
 
     window.DANARI_AUDIO = audio;
     window.DANARI_SCENE = scene;

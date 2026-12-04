@@ -158,18 +158,23 @@ export class UIManager {
     const volumeSlider = document.getElementById('bgm-volume');
     if (!control || !toggleBtn || !volumeSlider) return;
 
-    const syncUI = ({ isPlaying, volume }) => {
-      control.classList.toggle('is-playing', isPlaying);
-      toggleBtn.classList.toggle('is-playing', isPlaying);
-      toggleBtn.setAttribute('aria-pressed', String(isPlaying));
-      toggleBtn.title = isPlaying
-        ? '은하 여행 배경음악 일시정지'
-        : '은하 여행 배경음악 재생';
+    const labelEl = toggleBtn.querySelector('.bgm-label');
+
+    const syncUI = ({ enabled, volume }) => {
+      control.classList.toggle('is-playing', enabled);
+      toggleBtn.classList.toggle('is-playing', enabled);
+      toggleBtn.setAttribute('aria-pressed', String(enabled));
+      if (labelEl) {
+        labelEl.textContent = enabled ? 'BGM ON' : 'BGM OFF';
+      }
+      toggleBtn.title = enabled
+        ? '배경음악 켜짐 (클릭하여 끄기)'
+        : '배경음악 꺼짐 (클릭하여 켜기)';
       volumeSlider.value = String(Math.round(volume * 100));
     };
 
     this.audio.onStateChange = syncUI;
-    syncUI({ isPlaying: this.audio.isPlaying, volume: this.audio.volume });
+    syncUI({ enabled: this.audio.enabled, volume: this.audio.volume });
 
     toggleBtn.addEventListener('click', () => {
       this.audio.toggle();

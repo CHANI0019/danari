@@ -1,13 +1,13 @@
 /**
  * DANARI UNIVERSE — Galactic BGM Audio Engine
- * Plays "./audio/celestial-ascent.mp3" with smooth fade-in/out, seamless looping,
- * perceptual volume control, and subtle harmonic starlight chimes on planet selection.
+ * Always ON by default on every visit (attempts immediate autoplay, seamlessly unlocks
+ * on first user interaction if blocked by browser policy), while allowing visitors
+ * to turn BGM OFF / ON anytime via the HUD toggle.
  */
 
 const TRACK_URL = './audio/celestial-ascent.mp3';
 const TRACK_TITLE = 'Celestial Ascent';
 const STORAGE_VOL_KEY = 'danari_bgm_volume';
-const STORAGE_MUTED_KEY = 'danari_bgm_muted';
 
 // D Major / Bm harmonic scale matching Celestial Ascent for subtle planet-click chimes
 const CHIME_NOTES = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
@@ -16,10 +16,12 @@ export class GalacticAudioEngine {
   constructor() {
     this.audioEl = null;
     this.chimeCtx = null;
+    this.enabled = true; // Always ON by default; visitor can toggle OFF anytime
     this.isPlaying = false;
-    this.userManuallyPaused = this._loadMutedPref();
+    this.awaitingGesture = false;
     this.volume = this._loadVolumePref(); // 0..1 (default 0.55)
     this._fadeRaf = null;
+    this._cleanupUnlock = null;
     this.onStateChange = null;
   }
 
@@ -33,18 +35,9 @@ export class GalacticAudioEngine {
     return 0.55;
   }
 
-  _loadMutedPref() {
-    try {
-      return localStorage.getItem(STORAGE_MUTED_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  }
-
-  _savePrefs() {
+  _saveVolumePref() {
     try {
       localStorage.setItem(STORAGE_VOL_KEY, String(this.volume));
-      localStorage.setItem(STORAGE_MUTED_KEY, String(this.userManuallyPaused));
     } catch {
       // Ignore storage errors
     }
@@ -105,10 +98,19 @@ export class GalacticAudioEngine {
     this._fadeRaf = requestAnimationFrame(step);
   }
 
+  _clearUnlockListeners() {
+    if (typeof this._cleanupUnlock === 'function') {
+      this._cleanupUnlock();
+      this._cleanupUnlock = null;
+    }
+  }
+
   _notifyState() {
     if (typeof this.onStateChange === 'function') {
       this.onStateChange({
+        enabled: this.enabled,
         isPlaying: this.isPlaying,
+        awaitingGesture: this.awaitingGesture,
         volume: this.volume,
         trackTitle: TRACK_TITLE
       });
@@ -120,9 +122,9 @@ export class GalacticAudioEngine {
    */
   async start(fromUserToggle = false) {
     if (fromUserToggle) {
-      this.userManuallyPaused = false;
-      this._savePrefs();
+      this.enabled = true;
     }
+    if (!this.enabled) return false;
     if (this.isPlaying) return true;
 
     const el = this._ensureAudioElement();
@@ -131,30 +133,41 @@ export class GalacticAudioEngine {
     try {
       await el.play();
     } catch {
+      // Browser blocked autoplay until first user gesture
+      this.awaitingGesture = true;
+      this._notifyState();
       return false;
     }
 
     this.isPlaying = true;
+    this.awaitingGesture = false;
+    this._clearUnlockListeners();
     this._fadeVolume(this._effectiveVolume(), 2200);
     this._notifyState();
     return true;
   }
 
   /**
-   * Smoothly fade out (0.9s) and pause playback
+   * Turn BGM OFF cleanly with a 0.8s smooth fade-out
    */
   stop(fromUserToggle = false) {
     if (fromUserToggle) {
-      this.userManuallyPaused = true;
-      this._savePrefs();
+      this.enabled = false;
     }
-    if (!this.isPlaying || !this.audioEl) return;
+    this.awaitingGesture = false;
+    this._clearUnlockListeners();
+
+    if (!this.isPlaying || !this.audioEl) {
+      this.isPlaying = false;
+      this._notifyState();
+      return;
+    }
 
     this.isPlaying = false;
     this._notifyState();
 
     const el = this.audioEl;
-    this._fadeVolume(0, 900, () => {
+    this._fadeVolume(0, 800, () => {
       if (!this.isPlaying) {
         el.pause();
       }
@@ -162,7 +175,7 @@ export class GalacticAudioEngine {
   }
 
   toggle() {
-    if (this.isPlaying) {
+    if (this.enabled) {
       this.stop(true);
     } else {
       this.start(true);
@@ -173,7 +186,7 @@ export class GalacticAudioEngine {
     const clamped = Math.min(1, Math.max(0, Number(val)));
     if (Number.isNaN(clamped)) return;
     this.volume = clamped;
-    this._savePrefs();
+    this._saveVolumePref();
 
     if (this.audioEl && this.isPlaying) {
       this._cancelFade();
@@ -186,7 +199,7 @@ export class GalacticAudioEngine {
    * Feather-soft consonant chime in D Major / Bm when interacting with planets
    */
   playPlanetChime(isReset = false) {
-    if (!this.isPlaying || this.volume <= 0.02) return;
+    if (!this.enabled || !this.isPlaying || this.volume <= 0.02) return;
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
@@ -240,32 +253,35 @@ export class GalacticAudioEngine {
   }
 
   /**
-   * Auto-starts BGM on first user interaction anywhere on the page unless manually muted
+   * Always tries to start immediately on page load; if blocked by browser autoplay policy,
+   * automatically unlocks on the visitor's very first interaction anywhere on the page.
    */
-  bindAutoUnlock() {
-    if (this.userManuallyPaused) return;
+  async initAutoplay() {
+    this.enabled = true;
+    const started = await this.start(false);
+    if (started || !this.enabled) return;
+
+    this._clearUnlockListeners();
 
     const unlock = async (e) => {
       if (e.target && e.target.closest && e.target.closest('#bgm-control')) {
-        cleanup();
         return;
       }
-      if (this.userManuallyPaused || this.isPlaying) {
-        cleanup();
+      if (!this.enabled || this.isPlaying) {
+        this._clearUnlockListeners();
         return;
       }
-      const started = await this.start(false);
-      if (started) {
-        cleanup();
+      const ok = await this.start(false);
+      if (ok) {
+        this._clearUnlockListeners();
       }
     };
 
-    const cleanup = () => {
-      window.removeEventListener('pointerdown', unlock, true);
-      window.removeEventListener('keydown', unlock, true);
-    };
+    const events = ['pointerdown', 'touchstart', 'click', 'keydown', 'wheel'];
+    events.forEach((evt) => window.addEventListener(evt, unlock, { capture: true, passive: true }));
 
-    window.addEventListener('pointerdown', unlock, true);
-    window.addEventListener('keydown', unlock, true);
+    this._cleanupUnlock = () => {
+      events.forEach((evt) => window.removeEventListener(evt, unlock, true));
+    };
   }
 }
