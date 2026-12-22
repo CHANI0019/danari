@@ -29,8 +29,8 @@ export class SolarSystemScene {
     // Default Camera Pos (pull back slightly on narrow mobile portrait screens)
     const isMobilePortrait = window.innerWidth < window.innerHeight && window.innerWidth <= 900;
     this.defaultCameraPos = isMobilePortrait
-      ? new THREE.Vector3(0, 115, 185)
-      : new THREE.Vector3(0, 82, 132);
+      ? new THREE.Vector3(0, 140, 225)
+      : new THREE.Vector3(0, 102, 168);
     this.defaultTarget = new THREE.Vector3(0, 0, 0);
 
     this.init();
@@ -64,7 +64,7 @@ export class SolarSystemScene {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
-    this.controls.maxDistance = 320;
+    this.controls.maxDistance = 380;
     this.controls.minDistance = 8;
     this.controls.target.copy(this.defaultTarget);
 
